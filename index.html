@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Excel → Column Config JSON Generator</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a4fdb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='18' height='18' rx='2'/><path d='M3 9h18M9 21V9'/></svg>">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f9f8f5;
+    --border: #e2e0d8;
+    --border-strong: #c8c5bb;
+    --text: #1a1917;
+    --text-muted: #6b6860;
+    --text-faint: #a09e99;
+    --accent: #1a4fdb;
+    --accent-bg: #eef2fd;
+    --accent-text: #1a3fa8;
+    --green: #1a7a4a;
+    --green-bg: #eaf5ef;
+    --green-text: #155c38;
+    --amber: #92520a;
+    --amber-bg: #fdf3e3;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 24px;
+  }
+
+  .app {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .app-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .app-icon {
+    width: 40px;
+    height: 40px;
+    background: var(--accent);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .app-icon svg { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .app-title { font-size: 20px; font-weight: 600; color: var(--text); }
+  .app-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 1px; }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .stat-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .stat-num { font-size: 22px; font-weight: 600; color: var(--text); font-family: var(--mono); }
+  .stat-lbl { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    flex-shrink: 0;
+  }
+
+  .panel-head svg { width: 16px; height: 16px; stroke: var(--text-muted); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .panel-title { font-size: 12px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+  .badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 99px;
+    margin-left: 2px;
+  }
+  .badge-blue { background: var(--accent-bg); color: var(--accent-text); }
+  .badge-green { background: var(--green-bg); color: var(--green-text); }
+
+  .head-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+
+  textarea {
+    flex: 1;
+    width: 100%;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    padding: 14px 16px;
+    background: var(--surface);
+    color: var(--text);
+    min-height: 280px;
+  }
+
+  textarea::placeholder { color: var(--text-faint); }
+
+  .panel-footer {
+    border-top: 1px solid var(--border);
+    padding: 10px 16px;
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .hint { font-size: 12px; color: var(--text-faint); }
+
+  button {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    padding: 7px 14px;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  button:hover { background: var(--bg); border-color: var(--accent); color: var(--accent); }
+  button:active { transform: scale(0.98); }
+
+  button.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  button.primary:hover { background: #1642c4; border-color: #1642c4; color: #fff; }
+
+  button svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .output-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    color: var(--text-faint);
+    gap: 10px;
+    text-align: center;
+  }
+
+  .empty-state svg { width: 32px; height: 32px; stroke: var(--border-strong); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .empty-state p { font-size: 13px; line-height: 1.5; max-width: 180px; }
+
+  pre {
+    flex: 1;
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    padding: 14px 16px;
+    overflow: auto;
+    max-height: 380px;
+    color: var(--text);
+    white-space: pre;
+  }
+
+  .toast {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--green);
+    display: none;
+    align-items: center;
+    gap: 4px;
+  }
+  .toast.show { display: flex; }
+  .toast svg { width: 14px; height: 14px; stroke: var(--green); fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  .col-count-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: var(--green-bg);
+    color: var(--green-text);
+    display: none;
+  }
+
+  @media (max-width: 700px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(3,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="app-header">
+    <div class="app-icon">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    </div>
+    <div>
+      <div class="app-title">Excel → Column Config JSON</div>
+      <div class="app-subtitle">Paste tab-separated Excel data and generate column configuration JSON</div>
+    </div>
+  </div>
+
+  <div class="stats-row" id="statsRow" style="display:none">
+    <div class="stat-card">
+      <div class="stat-dot" style="background:#1a4fdb"></div>
+      <div>
+        <div class="stat-num" id="fieldCount">0</div>
+        <div class="stat-lbl">Fields generated</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-dot" style="background:#1a7a4a"></div>
+      <div>
+        <div class="stat-num" id="visibleCount">0</div>
+        <div class="stat-lbl">Visible columns</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-dot" style="background:#92520a"></div>
+      <div>
+        <div class="stat-num" id="hiddenCount">0</div>
+        <div class="stat-lbl">Hidden columns</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+
+    <div class="panel">
+      <div class="panel-head">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <span class="panel-title">Excel input</span>
+        <span class="badge badge-blue">tab-separated</span>
+      </div>
+
+      <textarea id="inp" placeholder="Paste your Excel data here (copy cells directly from Excel):
+
+field	hidden	header	dataType
+cutTicket	FALSE	Cut Ticket	string
+status	FALSE	Status	string
+orderDate	TRUE	Order Date	date"></textarea>
+
+      <div class="panel-footer">
+        <button class="primary" onclick="convert()">
+          <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Generate JSON
+        </button>
+        <button onclick="clearAll()">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          Clear
+        </button>
+        <span class="hint">Required column: <code>field</code></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span class="panel-title">JSON output</span>
+        <span class="col-count-badge" id="colCountBadge">0 columns</span>
+        <div class="head-right">
+          <span class="toast" id="toast">
+            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            Copied!
+          </span>
+          <div id="formatBtns" style="display:none; align-items:center; gap:6px;">
+            <button onclick="compressJSON()" title="Minify JSON">
+              <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+              Compress
+            </button>
+            <button onclick="formatJSON()" title="Prettify JSON">
+              <svg viewBox="0 0 24 24"><line x1="21" y1="10" x2="7" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
+              Format
+            </button>
+            <button id="copyBtn" onclick="copyJSON()">
+              <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy JSON
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="output-area">
+        <div class="empty-state" id="emptyState">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <p>Paste your data on the left and click Generate JSON</p>
+        </div>
+        <pre id="out" style="display:none"></pre>
+      </div>
+
+      <div class="panel-footer" id="outFooter" style="display:none">
+        <span class="hint" id="outHint"></span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const DEFAULTS = {
+  pinned: false, sortable: true, filterable: true, editable: false,
+  sortingIgnoreCase: true, filteringIgnoreCase: true,
+  headerClasses: "", headerGroupClasses: "",
+  groupable: false, movable: false,
+  resizable: true, searchable: true, selectable: true,
+  parent: null, columnGroup: false,
+  disableHiding: false, disablePinning: false,
+  hasSummary: false, width: "150px"
+};
+
+function parseHidden(v) {
+  if (!v) return false;
+  return ["TRUE","1","YES"].includes(v.toString().trim().toUpperCase());
+}
+
+function clearAll() {
+  document.getElementById('inp').value = '';
+  document.getElementById('out').style.display = 'none';
+  document.getElementById('emptyState').style.display = 'flex';
+  document.getElementById('formatBtns').style.display = 'none';
+  document.getElementById('statsRow').style.display = 'none';
+  document.getElementById('colCountBadge').style.display = 'none';
+  document.getElementById('outFooter').style.display = 'none';
+}
+
+function convert() {
+  const raw = document.getElementById('inp').value.trim();
+  if (!raw) return;
+  const lines = raw.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) {
+    showError('Need at least a header row + 1 data row.');
+    return;
+  }
+
+  const hdrs = lines[0].split('\t').map(h => h.trim().toLowerCase());
+  const fi = hdrs.indexOf('field');
+  const hi = hdrs.indexOf('hidden');
+  const hdi = hdrs.indexOf('header');
+  const di = hdrs.indexOf('datatype');
+
+  if (fi === -1) {
+    showError('Could not find a "field" column. Check your headers.');
+    return;
+  }
+
+  const result = [];
+  for (let i = 1; i < lines.length; i++) {
+    const c = lines[i].split('\t');
+    const field = c[fi]?.trim();
+    if (!field) continue;
+    const hidden = hi >= 0 ? parseHidden(c[hi]) : false;
+    const header = hdi >= 0 ? (c[hdi]?.trim() || field) : field;
+    const dataType = di >= 0 ? (c[di]?.trim() || 'string') : 'string';
+
+    result.push({
+      pinned: DEFAULTS.pinned, sortable: DEFAULTS.sortable,
+      filterable: DEFAULTS.filterable, editable: DEFAULTS.editable,
+      sortingIgnoreCase: DEFAULTS.sortingIgnoreCase,
+      filteringIgnoreCase: DEFAULTS.filteringIgnoreCase,
+      headerClasses: DEFAULTS.headerClasses,
+      headerGroupClasses: DEFAULTS.headerGroupClasses,
+      groupable: DEFAULTS.groupable, movable: DEFAULTS.movable,
+      hidden, dataType, hasSummary: DEFAULTS.hasSummary,
+      field, width: DEFAULTS.width, header,
+      resizable: DEFAULTS.resizable, searchable: DEFAULTS.searchable,
+      selectable: DEFAULTS.selectable, parent: DEFAULTS.parent,
+      columnGroup: DEFAULTS.columnGroup,
+      disableHiding: DEFAULTS.disableHiding,
+      disablePinning: DEFAULTS.disablePinning
+    });
+  }
+
+  const gridConfig = {
+    columns: result,
+    filtering: { filteringOperands: [], operator: 0, type: 0 },
+    advancedFiltering: {},
+    sorting: [],
+    groupBy: { expressions: [], expansion: [], defaultExpanded: true },
+    cellSelection: [],
+    rowSelection: [],
+    columnSelection: [],
+    rowPinning: [],
+    expansion: [],
+    moving: true,
+    rowIslands: []
+  };
+
+  const json = JSON.stringify(gridConfig, null, 2);
+  document.getElementById('out').textContent = json;
+  document.getElementById('out').style.display = 'block';
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('formatBtns').style.display = 'flex';
+
+  const hiddenC = result.filter(r => r.hidden).length;
+  const visibleC = result.length - hiddenC;
+
+  document.getElementById('fieldCount').textContent = result.length;
+  document.getElementById('visibleCount').textContent = visibleC;
+  document.getElementById('hiddenCount').textContent = hiddenC;
+  document.getElementById('statsRow').style.display = 'grid';
+
+  const badge = document.getElementById('colCountBadge');
+  badge.textContent = result.length + ' column' + (result.length !== 1 ? 's' : '');
+  badge.style.display = 'inline-block';
+
+  const footer = document.getElementById('outFooter');
+  footer.style.display = 'flex';
+  document.getElementById('outHint').textContent = result.length + ' columns · ' + json.length.toLocaleString() + ' chars';
+}
+
+function compressJSON() {
+  const el = document.getElementById('out');
+  try {
+    const parsed = JSON.parse(el.textContent);
+    el.textContent = JSON.stringify(parsed);
+    updateHint();
+  } catch(e) {}
+}
+
+function formatJSON() {
+  const el = document.getElementById('out');
+  try {
+    const parsed = JSON.parse(el.textContent);
+    el.textContent = JSON.stringify(parsed, null, 2);
+    updateHint();
+  } catch(e) {}
+}
+
+function updateHint() {
+  const text = document.getElementById('out').textContent;
+  try {
+    const parsed = JSON.parse(text);
+    const cols = parsed.columns ? parsed.columns.length : 0;
+    document.getElementById('outHint').textContent = cols + ' columns · ' + text.length.toLocaleString() + ' chars';
+  } catch(e) {}
+}
+
+function showError(msg) {
+  document.getElementById('out').textContent = '// Error: ' + msg;
+  document.getElementById('out').style.display = 'block';
+  document.getElementById('emptyState').style.display = 'none';
+}
+
+function copyJSON() {
+  const text = document.getElementById('out').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  });
+}
+</script>
+</body>
+</html>
